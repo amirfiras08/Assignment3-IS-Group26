@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secure School Mark Entry & File Vault</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f0f4f8; margin: 0; padding: 20px; color: #2d3748; }
+        .container { max-width: 800px; margin: auto; background: white; padding: 35px; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.08); }
+        h1 { color: #1a365d; text-align: center; margin-bottom: 5px; }
+        .subtitle { text-align: center; color: #718096; margin-bottom: 25px; font-size: 13px; }
+        
+        .auth-card, .portal-card { background: #f8fafc; padding: 25px; border-radius: 8px; border: 1px solid #e2e8f0; margin-bottom: 20px; }
+        .hidden { display: none !important; }
+        .toggle-link { text-align: center; margin-top: 15px; font-size: 13px; color: #3182ce; cursor: pointer; font-weight: 600; }
+        .toggle-link:hover { text-decoration: underline; }
+        
+        .user-header { display: flex; justify-content: space-between; align-items: center; background: #ebf8ff; padding: 10px 15px; border-radius: 6px; margin-bottom: 20px; font-size: 14px; color: #2b6cb0; font-weight: bold; }
+        
+        form { display: flex; flex-direction: column; gap: 12px; }
+        label { font-weight: 600; font-size: 13px; color: #4a5568; }
+        input, select, textarea { padding: 10px; border: 1px solid #cbd5e0; border-radius: 6px; font-size: 14px; }
+        button { background: #3182ce; color: white; border: none; padding: 12px; font-size: 14px; font-weight: bold; border-radius: 6px; cursor: pointer; transition: background 0.2s; }
+        button:hover { background: #2b6cb0; }
+        button.logout { background: #e53e3e; padding: 6px 12px; font-size: 12px; }
+        button.approve { background: #38a169; padding: 6px 12px; font-size: 12px; }
+        button.copy-btn { background: #2b6cb0; padding: 6px 12px; font-size: 12px; margin-top: 8px; }
+        button.copy-btn.copied { background: #38a169; }
+        button.secondary-btn { background: #4a5568; padding: 8px 12px; font-size: 12px; }
+        button.dropdown-toggle {
+            background: #edf2f7;
+            color: #1a365d;
+            border: 1px solid #cbd5e0;
+            padding: 10px 14px;
+            font-size: 13px;
+            font-weight: bold;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            text-align: left;
+        }
+        button.dropdown-toggle:hover { background: #e2e8f0; }
+
+        .result-container { margin-top: 12px; display: flex; flex-direction: column; gap: 10px; }
+        .card { background: white; border: 1px solid #e2e8f0; border-left: 5px solid #3182ce; padding: 15px; border-radius: 6px; box-shadow: 0 2px 4px rgba(0,0,0,0.02); }
+        .card.success { border-left-color: #38a169; background: #f0fff4; }
+        .card.error { border-left-color: #e53e3e; background: #fff5f5; color: #c53030; }
+        .card-title { font-weight: bold; color: #2d3748; font-size: 15px; margin-bottom: 5px; }
+        .card-body { font-size: 14px; color: #4a5568; word-break: break-all; }
+        .card-meta { font-size: 12px; color: #2d3748; margin-top: 8px; font-family: monospace; background: #edf2f7; padding: 8px 10px; border-radius: 4px; }
+        .badge { display: inline-block; padding: 2px 6px; font-size: 11px; font-weight: bold; border-radius: 4px; background: #e2e8f0; color: #4a5568; margin-left: 4px; }
+        .signed-info { margin-left: 8px; font-size: 12px; color: #2f855a; font-weight: 600; }
+        .section-box { margin-top: 25px; padding-top: 20px; border-top: 2px solid #e2e8f0; }
+        .sub-history { margin-top: 18px; padding-top: 14px; border-top: 1px dashed #cbd5e0; }
+        .sub-history-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .dropdown-panel { margin-top: 8px; }
+        .outband-box { background: #fffaf0; border: 1px solid #feebc8; padding: 12px; border-radius: 6px; margin-top: 10px; font-family: monospace; font-size: 12px; word-break: break-all; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Secure School Mark Entry</h1>
+    <div id="portal-subtitle" class="subtitle">Portal</div>
+
+    <div id="login-screen" class="auth-card">
+        <h3>System Login</h3>
+        <form id="login-form">
+            <label>Username:</label>
+            <input type="text" id="login-user" placeholder="Enter username (Dr_Smith or atan)" required>
+            <label>Password:</label>
+            <input type="password" id="login-pass" placeholder="Enter password" required>
+            <button type="submit">Secure Login</button>
+        </form>
+        <div class="toggle-link" onclick="toggleAuthMode('signup')">Create a new account</div>
+        <div id="login-alert" class="result-container"></div>
+    </div>
+
+    <div id="signup-screen" class="auth-card hidden">
+        <h3>User Registration</h3>
+        <form id="signup-form">
+            <label>Full Name:</label>
+            <input type="text" id="su-name" placeholder="Full Name" required>
+            <label>Username:</label>
+            <input type="text" id="su-user" placeholder="Username" required>
+            <label>Password:</label>
+            <input type="password" id="su-pass" placeholder="Password" required>
+            <label>Role:</label>
+            <select id="su-role" onchange="handleRoleChange()">
+                <option value="student">Student</option>
+                <option value="teacher">Teacher / Admin</option>
+            </select>
+            <div id="student-id-container">
+                <label>Student ID:</label>
+                <input type="text" id="su-studentid" placeholder="STU-88421">
+            </div>
+            <button type="submit">Register</button>
+        </form>
+        <div class="toggle-link" onclick="toggleAuthMode('login')">Already have an account? Log in</div>
+        <div id="signup-alert" class="result-container"></div>
+    </div>
+
+    <div id="main-portal" class="portal-card hidden">
+        <div class="user-header">
+            <span id="user-welcome">Welcome</span>
+            <span id="signing-key-controls" style="display: flex; gap: 8px; align-items: center;">
+                <button type="button" id="gen-signing-key-btn" onclick="generateSigningKey()">Generate Keys</button>
+                <a id="download-crt-link" class="hidden" style="font-size: 12px; color: #2b6cb0; text-decoration: underline;">Download .CRT</a>
+                <button class="logout" onclick="logout()">Sign Out</button>
+            </span>
+        </div>
+
+        <div id="teacher-section" class="hidden">
+            <h3 style="color: #2b6cb0;">Enter Student's Marks</h3>
+            <form id="teacher-form">
+                <label>Student ID:</label>
+                <input type="text" id="t-student-id" placeholder="STU-88421" required>
+                <label>Subject Code:</label>
+                <input type="text" id="t-subject" placeholder="CRYPTO-101" required>
+                <label>Grade & Details:</label>
+                <input type="text" id="t-grade" placeholder="A (95%)" required>
+                <label>Attach File (PDFs are signed automatically if attached):</label>
+                <input type="file" id="t-file">
+                <button type="submit">Encrypt & Upload Secure Record</button>
+            </form>
+            <div id="teacher-output" class="result-container"></div>
+        </div>
+
+        <div id="student-section" class="hidden">
+            <h3 style="color: #2b6cb0;">Results</h3>
+            <div class="sub-history-header">
+                <button type="button" class="dropdown-toggle" id="student-results-toggle" onclick="toggleDropdown('student-results-panel', 'student-results-arrow')">
+                    <span id="student-results-arrow">▼</span>
+                    <span>Encrypted Results & Files List</span>
+                </button>
+                <button type="button" class="secondary-btn" onclick="fetchStudentResults(true)">Load My Encrypted Results & Files</button>
+            </div>
+            <div id="student-results-panel" class="dropdown-panel">
+                <div id="student-output" class="result-container"></div>
+            </div>
+        </div>
+
+        <div id="approval-section" class="section-box">
+            <h3 style="color: #2b6cb0;">Files Access Requests</h3>
+            <p style="font-size: 13px; color: #64748b;">Write notes and attach files together. Both will undergo the exact same symmetric encryption process.</p>
+            <button onclick="fetchPendingRequests()">Check Pending Requests</button>
+            <div id="approval-output" class="result-container"></div>
+
+            <div class="sub-history">
+                <div class="sub-history-header">
+                    <button type="button" class="dropdown-toggle" id="sent-history-toggle" onclick="toggleDropdown('sent-history-panel', 'sent-history-arrow')">
+                        <span id="sent-history-arrow">▼</span>
+                        <span>Generated & Sent Key Packages History</span>
+                    </button>
+                    <button type="button" class="secondary-btn" onclick="fetchSentKeyHistory()">Refresh Sent History</button>
+                </div>
+                <div id="sent-history-panel" class="dropdown-panel">
+                    <div id="sent-history-output" class="result-container"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section-box">
+            <h3 style="color: #2b6cb0;">Request Data Access From Any User</h3>
+            <form id="request-form">
+                <label>Select Target User (Student or Teacher):</label>
+                <select id="request-owner"></select>
+                <label>Reason / Note:</label>
+                <input type="text" id="request-reason" placeholder="Document Audit / Collaboration" required>
+                <button type="submit">Submit Access Request</button>
+            </form>
+            <div id="request-output" class="result-container"></div>
+        </div>
+
+        <div class="section-box">
+            <h3 style="color: #2b6cb0;">Single-Field Decryption Vault</h3>
+            <p style="font-size: 13px; color: #64748b;">Paste the single combined asymmetric key package received out-of-band to automatically decrypt text notes and files.</p>
+            <form id="decrypt-manual-form">
+                <label>Single Asymmetric Key Package (Out-of-Band):</label>
+                <textarea id="m-keypackage" placeholder="Paste single wrapped key string..." rows="3" required></textarea>
+                <button type="submit">Unlock & Decrypt with Private Key</button>
+            </form>
+            <div id="decrypt-output" class="result-container"></div>
+
+            <div class="sub-history">
+                <div class="sub-history-header">
+                    <button type="button" class="dropdown-toggle" id="decrypted-history-toggle" onclick="toggleDropdown('decrypted-history-panel', 'decrypted-history-arrow')">
+                        <span id="decrypted-history-arrow">▼</span>
+                        <span>Decrypted Files & Notes History</span>
+                    </button>
+                    <button type="button" class="secondary-btn" onclick="fetchDecryptedHistory()">Refresh Decrypted History</button>
+                </div>
+                <div id="decrypted-history-panel" class="dropdown-panel">
+                    <div id="decrypted-history-output" class="result-container"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let authToken = null;
+    let currentUser = null;
+
+    function updatePortalSubtitle(role) {
+        const subtitleEl = document.getElementById('portal-subtitle');
+        if (!subtitleEl) return;
+        if (role === 'teacher') {
+            subtitleEl.textContent = 'Teacher Portal';
+        } else if (role === 'student') {
+            subtitleEl.textContent = 'Student Portal';
+        } else {
+            subtitleEl.textContent = 'Portal';
+        }
+    }
+
+    function toggleDropdown(panelId, arrowId) {
+        const panel = document.getElementById(panelId);
+        const arrow = document.getElementById(arrowId);
+        if (!panel) return;
+        const isHidden = panel.classList.toggle('hidden');
+        if (arrow) {
+            arrow.textContent = isHidden ? '▶' : '▼';
+        }
+    }
+
+    function openDropdown(panelId, arrowId) {
+        const panel = document.getElementById(panelId);
+        const arrow = document.getElementById(arrowId);
+        if (panel) panel.classList.remove('hidden');
+        if (arrow) arrow.textContent = '▼';
+    }
+
+    function formatFriendlyTime(isoString) {
+        if (!isoString) return '';
+        const d = new Date(isoString);
+        if (Number.isNaN(d.getTime())) return isoString;
+        return d.toLocaleString();
+    }
+
+    async function copyKeyCode(btn, textToCopy) {
+        try {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                await navigator.clipboard.writeText(textToCopy);
+            } else {
+                const tempInput = document.createElement('textarea');
+                tempInput.value = textToCopy;
+                document.body.appendChild(tempInput);
+                tempInput.select();
+                document.execCommand('copy');
+                document.body.removeChild(tempInput);
+            }
+            const originalLabel = btn.textContent;
+            btn.textContent = 'Copied!';
+            btn.classList.add('copied');
+            setTimeout(() => {
+                btn.textContent = originalLabel;
+                btn.classList.remove('copied');
+            }, 1800);
+        } catch (err) {
+            alert('Could not copy automatically. Please copy the code manually.');
+        }
+    }
+
+    function toggleAuthMode(mode) {
+        if (mode === 'signup') {
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('signup-screen').classList.remove('hidden');
+        } else {
+            document.getElementById('signup-screen').classList.add('hidden');
+            document.getElementById('login-screen').classList.remove('hidden');
+        }
+    }
+
+    function handleRoleChange() {
+        const role = document.getElementById('su-role').value;
+        document.getElementById('student-id-container').style.display = role === 'student' ? 'flex' : 'none';
+    }
+
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const username = document.getElementById('login-user').value;
+        const password = document.getElementById('login-pass').value;
+        try {
+            const res = await fetch('/api/v1/auth/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username, password })
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error);
+            handleAuthSuccess(data);
+        } catch (err) {
+            document.getElementById('login-alert').innerHTML = `<div class="card error"><div class="card-title">Error</div><div class="card-body">${err.message}</div></div>`;
+        }
+    });
+
+    document.getElementById('signup-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const name = document.getElementById('su-name').value;
+        const username = document.getElementById('su-user').value;
+        const password = document.getElementById('su-pass').value;
+        const role = document.getElementById('su-role').value;
+        const studentId = document.getElementById('su-studentid').value;
+        try {
+            const res = await fetch('/api/v1/auth/signup', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name, username, password, role, studentId })
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error);
+            handleAuthSuccess(data);
+        } catch (err) {
+            document.getElementById('signup-alert').innerHTML = `<div class="card error"><div class="card-title">Error</div><div class="card-body">${err.message}</div></div>`;
+        }
+    });
+
+    function handleAuthSuccess(data) {
+        authToken = data.accessToken;
+        currentUser = data.user;
+        document.getElementById('login-screen').classList.add('hidden');
+        document.getElementById('signup-screen').classList.add('hidden');
+        document.getElementById('main-portal').classList.remove('hidden');
+        document.getElementById('user-welcome').textContent = `${currentUser.name} (${currentUser.role.toUpperCase()})`;
+        updatePortalSubtitle(currentUser.role);
+
+        const crtLink = document.getElementById('download-crt-link');
+        crtLink.href = `/api/users/${encodeURIComponent(currentUser.username)}/certificate`;
+        crtLink.download = `${currentUser.username}.crt`;
+        crtLink.classList.remove('hidden');
+
+        if (currentUser.role === 'teacher') {
+            document.getElementById('teacher-section').classList.remove('hidden');
+            document.getElementById('student-section').classList.add('hidden');
+        } else {
+            document.getElementById('teacher-section').classList.add('hidden');
+            document.getElementById('student-section').classList.remove('hidden');
+            fetchStudentResults(false);
+        }
+        loadUserDirectory();
+        fetchPendingRequests();
+        fetchSentKeyHistory();
+        fetchDecryptedHistory();
+    }
+
+    async function generateSigningKey() {
+        const res = await fetch('/api/keys/generate', {
+            method: 'POST',
+            headers: { 'Authorization': `Bearer ${authToken}` }
+        });
+        const data = await res.json();
+        if (!res.ok) return alert(data.error);
+
+        const btn = document.getElementById('gen-signing-key-btn');
+        const crtLink = document.getElementById('download-crt-link');
+        btn.textContent = 'Keys Active';
+        crtLink.href = data.certificateUrl;
+        crtLink.download = `${currentUser.username}.crt`;
+        crtLink.classList.remove('hidden');
+    }
+
+    async function signDocumentPdf(recordId) {
+        const res = await fetch(`/api/documents/${encodeURIComponent(recordId)}/sign`, {
+            method: 'POST',
+            headers: { 'Authorization': `Bearer ${authToken}` }
+        });
+        const data = await res.json();
+        if (!res.ok) return alert(data.error);
+
+        await fetchStudentResults(true);
+    }
+
+    async function loadUserDirectory() {
+        try {
+            const res = await fetch('/api/v1/users', { headers: { 'Authorization': `Bearer ${authToken}` } });
+            const users = await res.json();
+            const select = document.getElementById('request-owner');
+            select.innerHTML = '';
+            users.filter(u => u.username !== currentUser.username).forEach(u => {
+                const opt = document.createElement('option');
+                opt.value = u.username;
+                opt.textContent = `${u.name} (${u.role})`;
+                select.appendChild(opt);
+            });
+        } catch (err) { console.error(err); }
+    }
+
+    document.getElementById('teacher-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const studentId = document.getElementById('t-student-id').value;
+        const subjectCode = document.getElementById('t-subject').value;
+        const grade = document.getElementById('t-grade').value;
+        const fileInput = document.getElementById('t-file');
+
+        const formData = new FormData();
+        formData.append('studentId', studentId);
+        formData.append('subjectCode', subjectCode);
+        formData.append('grade', grade);
+        if (fileInput && fileInput.files[0]) {
+            formData.append('documentFile', fileInput.files[0]);
+        }
+
+        try {
+            const res = await fetch('/api/v1/teacher/marks', {
+                method: 'POST',
+                headers: { 'Authorization': `Bearer ${authToken}` },
+                body: formData
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error);
+            document.getElementById('teacher-output').innerHTML = `<div class="card success"><div class="card-title">Success</div><div class="card-body">${data.message}</div></div>`;
+            document.getElementById('teacher-form').reset();
+        } catch (err) {
+            document.getElementById('teacher-output').innerHTML = `<div class="card error"><div class="card-title">Error</div><div class="card-body">${err.message}</div></div>`;
+        }
+    });
+
+    async function fetchStudentResults(expandList = true) {
+        try {
+            const res = await fetch('/api/v1/student/results', { headers: { 'Authorization': `Bearer ${authToken}` } });
+            const data = await res.json();
+            const box = document.getElementById('student-output');
+            if (expandList) {
+                openDropdown('student-results-panel', 'student-results-arrow');
+            }
+            if (data.results.length === 0) {
+                box.innerHTML = `<div class="card"><div class="card-body">No encrypted records or files found.</div></div>`;
+                return;
+            }
+            let html = '';
+            data.results.forEach(r => {
+                const cipherBadges = Array.isArray(r.ciphersUsed)
+                    ? r.ciphersUsed.map(c => `<span class="badge">${c}</span>`).join('')
+                    : `<span class="badge">${r.cipherUsed}</span>`;
+
+                let fileHtml = '';
+                if (r.document) {
+                    const isOwner = r.submittedBy === currentUser.username;
+                    const signBtnHtml = (isOwner && !r.document.signedBy)
+                        ? `<button type="button" class="approve" style="margin-left: 8px;" onclick="signDocumentPdf('${r.recordId}')">Sign PDF</button>`
+                        : '';
+                    const signedByHtml = r.document.signedBy
+                        ? `<span class="signed-info">Signed by: ${r.document.signedBy}</span>`
+                        : '';
+                    fileHtml = `<div style="margin-top: 8px;"><a href="${r.document.dataUri}" download="${r.document.filename}" style="color: #3182ce; font-weight: bold;">Download Decrypted File: ${r.document.filename}</a><span class="badge">${r.document.cipher || 'AES-256-CBC'}</span>${signBtnHtml}${signedByHtml}</div>`;
+                }
+                html += `<div class="card"><div class="card-title">Subject: ${r.subjectCode} ${cipherBadges}</div><div class="card-body">${r.details}</div>${fileHtml}</div>`;
+            });
+            box.innerHTML = html;
+        } catch (err) { console.error(err); }
+    }
+
+    document.getElementById('request-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const ownerUsername = document.getElementById('request-owner').value;
+        const reason = document.getElementById('request-reason').value;
+        try {
+            const res = await fetch('/api/v1/access/request', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${authToken}` },
+                body: JSON.stringify({ ownerUsername, reason })
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error);
+            document.getElementById('request-output').innerHTML = `<div class="card success"><div class="card-title">Request Sent</div><div class="card-body">ID: ${data.requestId}</div></div>`;
+        } catch (err) {
+            document.getElementById('request-output').innerHTML = `<div class="card error"><div class="card-title">Error</div><div class="card-body">${err.message}</div></div>`;
+        }
+    });
+
+    async function fetchPendingRequests() {
+        try {
+            const res = await fetch('/api/v1/access/requests', { headers: { 'Authorization': `Bearer ${authToken}` } });
+            const data = await res.json();
+            const box = document.getElementById('approval-output');
+            if (data.requests.length === 0) {
+                box.innerHTML = `<div class="card"><div class="card-body">No pending requests.</div></div>`;
+                return;
+            }
+            let html = '';
+            data.requests.forEach(r => {
+                html += `
+                    <div class="card" id="req-card-${r.requestId}">
+                        <div class="card-title">From: ${r.requester}</div>
+                        <div class="card-body">Reason: ${r.reason}</div>
+                        <div style="margin-top: 10px;">
+                            <label style="font-size: 12px; color: #2b6cb0; font-weight: bold;">Write Note to Include in Encryption:</label>
+                            <input type="text" id="note-${r.requestId}" placeholder="Optional custom note or response..." style="width: 100%; box-sizing: border-box; margin-top: 4px;">
+                        </div>
+                        <div style="margin-top: 10px; padding: 10px; background: #ebf8ff; border-radius: 6px; border: 1px dashed #3182ce;">
+                            <label style="font-size: 12px; color: #2b6cb0; font-weight: bold;">Attach File / Document (Unified Encryption Process):</label>
+                            <input type="file" id="file-${r.requestId}" style="margin-top: 5px; width: 100%; box-sizing: border-box; background: #fff; padding: 4px;">
+                        </div>
+                        <button class="approve" style="margin-top: 10px;" onclick="approveRequest('${r.requestId}')">Approve, Write & Encrypt Together</button>
+                    </div>
+                `;
+            });
+            box.innerHTML = html;
+        } catch (err) { console.error(err); }
+    }
+
+    async function fetchSentKeyHistory() {
+        try {
+            const res = await fetch('/api/v1/share/sent', { headers: { 'Authorization': `Bearer ${authToken}` } });
+            const data = await res.json();
+            const box = document.getElementById('sent-history-output');
+            if (!data.sentPackages || data.sentPackages.length === 0) {
+                box.innerHTML = `<div class="card"><div class="card-body">No sent key packages yet.</div></div>`;
+                return;
+            }
+            box.innerHTML = '';
+            data.sentPackages.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'card';
+
+                const fileMeta = item.filename ? ` | File: ${item.filename}` : '';
+                const signedMeta = item.signedBy ? ` | Signed by: ${item.signedBy}` : '';
+                const timeMeta = item.createdAt ? ` | Created: ${formatFriendlyTime(item.createdAt)}` : '';
+
+                card.innerHTML = `
+                    <div class="card-title">Share ID: ${item.shareId} <span class="badge">To: ${item.recipient}</span></div>
+                    <div class="card-body" style="font-size: 12px; color: #718096;">Status: Issued${fileMeta}${signedMeta}${timeMeta}</div>
+                    <div class="outband-box">
+                        <strong>Single Key Package:</strong> <span class="pkg-text"></span>
+                    </div>
+                `;
+                card.querySelector('.pkg-text').textContent = item.singleKeyPackage;
+
+                const copyBtn = document.createElement('button');
+                copyBtn.type = 'button';
+                copyBtn.className = 'copy-btn';
+                copyBtn.textContent = 'Copy Code';
+                copyBtn.onclick = () => copyKeyCode(copyBtn, item.singleKeyPackage);
+                card.appendChild(copyBtn);
+
+                box.appendChild(card);
+            });
+        } catch (err) { console.error(err); }
+    }
+
+    async function approveRequest(requestId) {
+        const writtenNote = document.getElementById(`note-${requestId}`).value;
+        const fileInput = document.getElementById(`file-${requestId}`);
+        const formData = new FormData();
+        formData.append('requestId', requestId);
+        formData.append('writtenNote', writtenNote);
+        if (fileInput.files[0]) {
+            formData.append('approvalFile', fileInput.files[0]);
+        }
+
+        try {
+            const res = await fetch('/api/v1/access/approve', {
+                method: 'POST',
+                headers: { 'Authorization': `Bearer ${authToken}` },
+                body: formData
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error);
+
+            const pkg = data.outOfBandPackage;
+            const reqCard = document.getElementById(`req-card-${requestId}`);
+            reqCard.innerHTML = `
+                <div class="card success">
+                    <div class="card-title">Request Approved & Encrypted Together (Share ID: ${pkg.shareId})</div>
+                    <div class="card-body">Copy and send this single asymmetric key package out-of-band:</div>
+                    <div class="outband-box">
+                        <strong>Single Key Package:</strong> <span class="pkg-text"></span>
+                    </div>
+                </div>
+            `;
+            reqCard.querySelector('.pkg-text').textContent = pkg.singleKeyPackage;
+
+            const copyBtn = document.createElement('button');
+            copyBtn.type = 'button';
+            copyBtn.className = 'copy-btn';
+            copyBtn.textContent = 'Copy Code';
+            copyBtn.onclick = () => copyKeyCode(copyBtn, pkg.singleKeyPackage);
+            reqCard.querySelector('.card').appendChild(copyBtn);
+
+            openDropdown('sent-history-panel', 'sent-history-arrow');
+            fetchSentKeyHistory();
+        } catch (err) { alert(err.message); }
+    }
+
+    function renderDecryptedCard(item, titleLabel) {
+        let fileHtml = '';
+        if (item.document) {
+            const docSignedBy = item.document.signedBy
+                ? `<span class="signed-info">Signed by: ${item.document.signedBy}</span>`
+                : '';
+            fileHtml = `<div style="margin-top: 10px;"><a href="${item.document.dataUri}" download="${item.document.filename}" style="color: #3182ce; font-weight: bold;">Download Decrypted File: ${item.document.filename}</a>${docSignedBy}</div>`;
+        }
+
+        let sigHtml = '';
+        if (item.signatureVerification) {
+            const v = item.signatureVerification;
+            const signerText = v.signedBy || v.signer || 'N/A';
+            const timeText = v.signedAt || v.timestamp ? ` | Signed at: ${formatFriendlyTime(v.signedAt || v.timestamp)}` : '';
+            sigHtml = `<div class="card-meta">Signed by: ${signerText}${timeText} | Status: ${v.status} | ${v.reason}</div>`;
+        }
+
+        const unlockedMeta = item.decryptedAt
+            ? `<div style="font-size: 11px; color: #718096; margin-top: 6px;">From: ${item.sender || 'Sender'} | Share ID: ${item.shareId || 'N/A'} | Unlocked: ${formatFriendlyTime(item.decryptedAt)}</div>`
+            : '';
+
+        return `
+            <div class="card success">
+                <div class="card-title">${titleLabel}</div>
+                <div class="card-body">${item.decryptedContent}</div>
+                ${fileHtml}
+                ${sigHtml}
+                ${unlockedMeta}
+            </div>
+        `;
+    }
+
+    async function fetchDecryptedHistory() {
+        try {
+            const res = await fetch('/api/v1/share/decrypted-history', {
+                headers: { 'Authorization': `Bearer ${authToken}` }
+            });
+            const data = await res.json();
+            const box = document.getElementById('decrypted-history-output');
+            if (!data.history || data.history.length === 0) {
+                box.innerHTML = `<div class="card"><div class="card-body">No decrypted files or notes in history yet.</div></div>`;
+                return;
+            }
+            box.innerHTML = data.history
+                .map(item => renderDecryptedCard(item, `Decrypted Record (Share ID: ${item.shareId})`))
+                .join('');
+        } catch (err) { console.error(err); }
+    }
+
+    document.getElementById('decrypt-manual-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const manualKeyPackage = document.getElementById('m-keypackage').value;
+        const outputBox = document.getElementById('decrypt-output');
+
+        try {
+            const res = await fetch('/api/v1/share/decrypt-manual', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${authToken}` },
+                body: JSON.stringify({ manualKeyPackage })
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error);
+
+            outputBox.innerHTML = renderDecryptedCard(data, 'Successfully Unlocked via Single Key Package');
+            document.getElementById('m-keypackage').value = '';
+            openDropdown('decrypted-history-panel', 'decrypted-history-arrow');
+            fetchDecryptedHistory();
+        } catch (err) {
+            outputBox.innerHTML = `<div class="card error"><div class="card-title">Decryption Error</div><div class="card-body">${err.message}</div></div>`;
+        }
+    });
+
+    function logout() {
+        authToken = null;
+        currentUser = null;
+        updatePortalSubtitle(null);
+        document.getElementById('main-portal').classList.add('hidden');
+        document.getElementById('login-screen').classList.remove('hidden');
+        document.getElementById('login-form').reset();
+        document.getElementById('student-output').innerHTML = '';
+        document.getElementById('decrypt-output').innerHTML = '';
+        document.getElementById('sent-history-output').innerHTML = '';
+        document.getElementById('decrypted-history-output').innerHTML = '';
+    }
+</script>
+
+</body>
+</html>
